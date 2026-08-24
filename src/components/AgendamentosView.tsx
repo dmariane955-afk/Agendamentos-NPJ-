@@ -1,6 +1,6 @@
 import React from 'react';
 import { Appointment, AppointmentStatus, Person } from '../types';
-import { CheckCircle2, XCircle, Eye, Undo2 } from 'lucide-react';
+import { CheckCircle2, XCircle, Eye, Undo2, CalendarPlus } from 'lucide-react';
 
 interface AgendamentosViewProps {
   agendamentos: Appointment[];
@@ -11,6 +11,7 @@ interface AgendamentosViewProps {
   onCancelarAgendamento: (agId: string) => void;
   onDesfazerTodos: () => void;
   onViewPerson: (person: Person) => void;
+  onOpenNovoAgendamento: () => void;
 }
 
 export const AgendamentosView: React.FC<AgendamentosViewProps> = ({
@@ -21,7 +22,8 @@ export const AgendamentosView: React.FC<AgendamentosViewProps> = ({
   onConcluirAtendimento,
   onCancelarAgendamento,
   onDesfazerTodos,
-  onViewPerson
+  onViewPerson,
+  onOpenNovoAgendamento
 }) => {
   const ativos = agendamentos.filter(a => ['Agendado', 'Confirmado', 'Pendente'].includes(a.status));
   const q = searchQuery.toLowerCase().trim();
@@ -48,17 +50,31 @@ export const AgendamentosView: React.FC<AgendamentosViewProps> = ({
   return (
     <div className="space-y-4">
       {/* Top Bar */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="text-xs font-semibold text-slate-600">
           Agendamentos ativos: <b className="text-slate-900">{filtrados.length}</b> consultas
         </div>
-        <button
-          onClick={onDesfazerTodos}
-          className="h-9 px-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-medium flex items-center gap-1.5 transition-colors"
-        >
-          <Undo2 className="w-3.5 h-3.5 text-slate-500" />
-          <span>Desfazer Todos os Agendamentos</span>
-        </button>
+        
+        <div className="flex items-center gap-2.5">
+          {/* Button: Novo Agendamento Manual */}
+          <button
+            id="btn-novo-agendamento-manual"
+            onClick={onOpenNovoAgendamento}
+            className="h-9 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+            title="Agendar manualmente escolhendo dia, horário e dados da consulta"
+          >
+            <CalendarPlus className="w-4 h-4" />
+            <span>Novo Agendamento Manual</span>
+          </button>
+
+          <button
+            onClick={onDesfazerTodos}
+            className="h-9 px-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-medium flex items-center gap-1.5 transition-colors"
+          >
+            <Undo2 className="w-3.5 h-3.5 text-slate-500" />
+            <span className="hidden sm:inline">Desfazer Todos</span>
+          </button>
+        </div>
       </div>
 
       {/* Table Card */}
@@ -80,7 +96,16 @@ export const AgendamentosView: React.FC<AgendamentosViewProps> = ({
               {filtrados.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="p-12 text-center text-slate-400 text-xs">
-                    Nenhum agendamento ativo no momento.
+                    <div className="max-w-xs mx-auto space-y-3">
+                      <p>Nenhum agendamento ativo no momento.</p>
+                      <button
+                        onClick={onOpenNovoAgendamento}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold transition-colors"
+                      >
+                        <CalendarPlus className="w-4 h-4" />
+                        <span>Fazer Primeiro Agendamento Manual</span>
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ) : (

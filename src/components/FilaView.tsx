@@ -1,6 +1,6 @@
 import React from 'react';
 import { Person, Priority } from '../types';
-import { UserPlus, Printer, Eye, Calendar } from 'lucide-react';
+import { UserPlus, Printer, Eye, Calendar, Trash2 } from 'lucide-react';
 import { imprimirFichaCompleta } from '../utils/dataProcessing';
 
 interface FilaViewProps {
@@ -10,6 +10,7 @@ interface FilaViewProps {
   onOpenManualSchedule: (person: Person) => void;
   onViewPerson: (person: Person) => void;
   onAlterarPrioridade: (personId: string, novaPrio: Priority) => void;
+  onExcluirPessoa: (personId: string) => void;
 }
 
 export const FilaView: React.FC<FilaViewProps> = ({
@@ -18,7 +19,8 @@ export const FilaView: React.FC<FilaViewProps> = ({
   onOpenNewPerson,
   onOpenManualSchedule,
   onViewPerson,
-  onAlterarPrioridade
+  onAlterarPrioridade,
+  onExcluirPessoa
 }) => {
   const pesoPrio = { 'Urgente': 1, 'Alta': 2, 'Normal': 3 };
   const filaOrdenada = [...pessoas.filter(p => p.status === 'Aguardando')].sort((a, b) => {
@@ -150,6 +152,13 @@ export const FilaView: React.FC<FilaViewProps> = ({
                             className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 transition-colors"
                           >
                             <Printer className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => onExcluirPessoa(p.id)}
+                            title="Excluir da fila de espera"
+                            className="p-1.5 rounded-lg border border-rose-200 hover:bg-rose-50 text-rose-600 transition-colors"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       </td>

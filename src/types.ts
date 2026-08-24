@@ -47,14 +47,32 @@ export interface Appointment {
   realizadoEm?: string;
 }
 
+export interface ContactRecord {
+  id: string;
+  nome: string;
+  telefone: string;
+  assuntoOuArea?: string;
+  responsavelOuOrientador?: string;
+  observacoes?: string;
+  origem: 'Atual (Fila/Agendamento)' | 'Histórico NPJ' | 'Manual';
+  statusAtual?: string;
+  cpf?: string;
+  email?: string;
+  dataRegistro?: string;
+  pessoaIdOriginal?: string;
+}
+
 export interface SystemState {
   pessoas: Person[];
   slots: Slot[];
   ags: Appointment[];
+  contatosCustom?: ContactRecord[];
   config: {
     ordem: Priority[];
     advogados: string[];
     syncIntervalSeconds: number;
+    spreadsheetId?: string;
+    sheetTitle?: string;
   };
   meta: {
     lastSync: string | null;
@@ -70,6 +88,7 @@ export type TabKey =
   | 'agendamentos'
   | 'realizados'
   | 'disponibilidade'
+  | 'contatos'
   | 'previa'
   | 'pessoas'
   | 'config';

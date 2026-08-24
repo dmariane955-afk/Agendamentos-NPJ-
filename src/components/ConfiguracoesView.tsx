@@ -1,7 +1,9 @@
 import React from 'react';
 import { SystemState } from '../types';
 import { SHEET_ID, SHEET_GID } from '../utils/dataProcessing';
-import { RefreshCw, Code2, Download, Upload, Trash2, Undo2, Database, ShieldCheck } from 'lucide-react';
+import { RefreshCw, Code2, Download, Upload, Trash2, Undo2, Database, ShieldCheck, FileSpreadsheet, ExternalLink, LogOut } from 'lucide-react';
+import { User } from 'firebase/auth';
+import { GoogleSignInButton } from './GoogleSignInButton';
 
 interface ConfiguracoesViewProps {
   state: SystemState;
@@ -11,7 +13,11 @@ interface ConfiguracoesViewProps {
   onBaixarBackup: () => void;
   onRestaurarBackup: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onOpenExportModal: () => void;
+  onOpenSheetsModal: () => void;
   onChangeSyncInterval: (seconds: number) => void;
+  user: User | null;
+  onLogin: () => void;
+  onLogout: () => void;
 }
 
 export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
@@ -22,41 +28,98 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
   onBaixarBackup,
   onRestaurarBackup,
   onOpenExportModal,
-  onChangeSyncInterval
+  onOpenSheetsModal,
+  onChangeSyncInterval,
+  user,
+  onLogin,
+  onLogout
 }) => {
+  const activeSheetId = state.config.spreadsheetId || SHEET_ID;
+  const activeSheetTitle = state.config.sheetTitle || 'Respostas ao formulário 1';
+
   return (
     <div className="max-w-[1000px] space-y-6">
-      {/* Card Conexão Google Sheets / Google Apps Script */}
+      {/* Card Google Account & Workspace Integration */}
       <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <Database className="w-5 h-5 text-blue-600" />
-              <h3 className="font-bold text-slate-900 text-sm">Google Sheets & Google Apps Script</h3>
+              <FileSpreadsheet className="w-5 h-5 text-emerald-600" />
+              <h3 className="font-bold text-slate-900 text-sm">Integração Google Sheets API & Google Drive</h3>
             </div>
             <p className="text-xs text-slate-500 mt-1">
-              Conexão com a planilha oficial do NPJ Estácio Curitiba via backend Apps Script.
+              Conexão autenticada para leitura em tempo real e gravação direta nas planilhas do seu Google Drive.
             </p>
           </div>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-800">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>ONLINE</span>
-          </span>
+          
+          <div className="flex items-center gap-2">
+            {user ? (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>Conta Vinculada</span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
+                <span>Modo Público / Offline</span>
+              </span>
+            )}
+          </div>
         </div>
 
+        {/* User Account Info Bar */}
+        <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-3">
+            {user ? (
+              <>
+                {user.photoURL ? (
+                  <img src={user.photoURL} alt={user.displayName || ''} className="w-10 h-10 rounded-full border border-slate-200 object-cover" referrerPolicy="no-referrer" />
+                ) : (
+                  <div className="w-10 h-10 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-sm">
+                    {(user.displayName || user.email || 'G')[0].toUpperCase()}
+                  </div>
+                )}
+                <div>
+                  <div className="font-semibold text-slate-900 text-sm">{user.displayName || 'Usuário Google'}</div>
+                  <div className="text-slate-500">{user.email}</div>
+                </div>
+              </>
+            ) : (
+              <div>
+                <div className="font-semibold text-slate-900 text-xs">Autenticação com Google Workspace</div>
+                <p className="text-slate-500 text-[11px] mt-0.5">Faça login para selecionar suas próprias planilhas do Google Drive e exportar assistidos.</p>
+              </div>
+            )}
+          </div>
+
+          <div>
+            {user ? (
+              <button
+                onClick={onLogout}
+                className="h-8 px-3 rounded-lg border border-slate-200 bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 text-xs font-medium flex items-center gap-1.5 transition-colors"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Desconectar</span>
+              </button>
+            ) : (
+              <GoogleSignInButton onClick={onLogin} text="Conectar com Google" compact />
+            )}
+          </div>
+        </div>
+
+        {/* Spreadsheet Status & Actions */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
           <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
-            <div className="text-slate-500 font-medium">ID da Planilha Google:</div>
-            <div className="font-mono text-slate-800 text-[11px] truncate mt-0.5 select-all">{SHEET_ID}</div>
+            <div className="text-slate-500 font-medium">Planilha Ativa (ID):</div>
+            <div className="font-mono text-slate-800 text-[11px] truncate mt-0.5 select-all">{activeSheetId}</div>
           </div>
 
           <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
-            <div className="text-slate-500 font-medium">Aba Oficial (GID):</div>
-            <div className="font-mono text-slate-800 text-[11px] mt-0.5">{SHEET_GID}</div>
+            <div className="text-slate-500 font-medium">Aba / Título da Planilha:</div>
+            <div className="font-semibold text-slate-800 text-[11px] mt-0.5">{activeSheetTitle}</div>
           </div>
 
           <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
-            <div className="text-slate-500 font-medium">Intervalo de Sincronização:</div>
+            <div className="text-slate-500 font-medium">Frequência de Leitura / Sync:</div>
             <div className="flex items-center gap-2 mt-1">
               <select
                 value={state.config.syncIntervalSeconds}
@@ -75,12 +138,20 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
           <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
             <div className="text-slate-500 font-medium">Última Sincronização:</div>
             <div className="text-slate-800 font-semibold mt-1 text-[11px]">
-              {state.meta.lastSync ? new Date(state.meta.lastSync).toLocaleString('pt-BR') : 'Aguardando primeira execução...'}
+              {state.meta.lastSync ? new Date(state.meta.lastSync).toLocaleString('pt-BR') : 'Aguardando sincronização...'}
             </div>
           </div>
         </div>
 
         <div className="flex flex-wrap gap-2.5 pt-2">
+          <button
+            onClick={onOpenSheetsModal}
+            className="h-9 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium flex items-center gap-2 transition-colors shadow-xs"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5" />
+            <span>Gerenciar Planilhas do Drive</span>
+          </button>
+
           <button
             onClick={onSync}
             className="h-9 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium flex items-center gap-2 transition-colors shadow-xs"
@@ -89,14 +160,36 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
             <span>Sincronizar Agora</span>
           </button>
 
+          <a
+            href={`https://docs.google.com/spreadsheets/d/${activeSheetId}/edit`}
+            target="_blank"
+            rel="noreferrer"
+            className="h-9 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium flex items-center gap-2 transition-colors inline-flex items-center"
+          >
+            <ExternalLink className="w-3.5 h-3.5 text-slate-500" />
+            <span>Abrir no Google Sheets</span>
+          </a>
+        </div>
+      </div>
+
+      {/* Card Google Apps Script Backend Standalone */}
+      <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Database className="w-5 h-5 text-blue-600" />
+            <h3 className="font-bold text-slate-900 text-sm">Deploy no Google Apps Script (HTML + Code.gs)</h3>
+          </div>
           <button
             onClick={onOpenExportModal}
-            className="h-9 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium flex items-center gap-2 transition-colors"
+            className="h-8.5 px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium flex items-center gap-1.5 transition-colors"
           >
-            <Code2 className="w-3.5 h-3.5" />
-            <span>Ver Código Code.gs & Instalar no Apps Script</span>
+            <Code2 className="w-3.5 h-3.5 text-blue-600" />
+            <span>Ver Instruções Apps Script</span>
           </button>
         </div>
+        <p className="text-xs text-slate-500">
+          Você pode hospedar esta aplicação diretamente dentro do Google Apps Script com HTML Service, conectado à planilha como um Web App oficial.
+        </p>
       </div>
 
       {/* Card Manutenção & Idempotência */}
@@ -168,4 +261,5 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
     </div>
   );
 };
+
 
