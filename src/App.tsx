@@ -35,6 +35,7 @@ import { ManualScheduleModal } from './components/ManualScheduleModal';
 import { NewSlotModal } from './components/NewSlotModal';
 import { NewPersonModal } from './components/NewPersonModal';
 import { GasExportModal } from './components/GasExportModal';
+import { Analytics } from '@vercel/analytics/react';
 
 const LS_STATE_KEY = 'npj_estacio_curitiba_react_state_v12';
 
@@ -750,6 +751,8 @@ export default function App() {
         </div>
       )}
 
+      {/* Vercel Analytics */}
+      <Analytics />
     </div>
   );
 }
