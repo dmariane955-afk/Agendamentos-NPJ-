@@ -1,0 +1,6 @@
+{
+  "name": "NPJ Estácio Curitiba - Agendamentos",
+  "description": "Sistema completo de agendamento e gestão de atendimento jurídico para o NPJ Estácio Curitiba integrado ao Google Apps Script e Google Sheets.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

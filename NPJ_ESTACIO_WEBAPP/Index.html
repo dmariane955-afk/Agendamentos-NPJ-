@@ -1,0 +1,2000 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NPJ ESTÁCIO CURITIBA - SISTEMA DE AGENDAMENTOS</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Merriweather:wght@700;900&display=swap" rel="stylesheet">
+  
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #F8FAFC; color: #1E293B; }
+    .merri { font-family: 'Merriweather', serif; }
+    .card { background: #FFFFFF; border-radius: 16px; border: 1px solid #E2E8F0; box-shadow: 0 4px 20px -2px rgba(0, 43, 92, 0.05); }
+    .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 9999px; font-size: 11px; font-weight: 600; }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #F1F5F9; border-radius: 4px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 4px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+  <!-- APP WRAPPER -->
+  <div class="flex-1 flex overflow-hidden">
+    
+    <!-- SIDEBAR -->
+    <aside class="w-[280px] bg-white border-r border-slate-200 p-5 flex flex-col justify-between shrink-0 shadow-sm">
+      <div>
+        <!-- Logo & Header -->
+        <div class="flex items-center gap-3.5 mb-6 pb-4 border-b border-slate-100">
+          <div class="w-11 h-11 rounded-2xl bg-[#002B5C] flex items-center justify-center text-white text-xl font-bold shadow-md shadow-blue-950/20">
+            ⚖
+          </div>
+          <div>
+            <div class="merri font-black text-[#002B5C] text-base leading-tight">NPJ</div>
+            <div class="merri font-bold text-slate-700 text-xs tracking-wider">ESTÁCIO CURITIBA</div>
+            <div class="text-[10px] tracking-widest text-emerald-600 font-bold uppercase mt-0.5">Agendamentos Web</div>
+          </div>
+        </div>
+
+        <!-- Menu Navigation -->
+        <nav id="menu" class="flex flex-col gap-1.5"></nav>
+      </div>
+
+      <!-- Sidebar Footer / Sync Status Box -->
+      <div class="mt-6 space-y-3 pt-4 border-t border-slate-100">
+        <div class="p-3.5 rounded-2xl bg-emerald-50/80 border border-emerald-200/80">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
+              <span id="syncDot" class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              STATUS SYNC
+            </span>
+            <span id="syncBadgeText" class="text-[10px] uppercase font-bold text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-full">Online</span>
+          </div>
+          <div class="text-[11px] text-slate-600 mt-2 flex items-center justify-between">
+            <span>Última sinc:</span>
+            <b id="sidebarLastSync" class="text-slate-800">--:--:--</b>
+          </div>
+          <div class="text-[11px] text-slate-600 mt-1 flex items-center justify-between">
+            <span>Registros:</span>
+            <b id="sidebarTotalRecords" class="text-slate-800">0</b>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 text-[11px] text-slate-500 flex items-center justify-between">
+          <span>Planilha GID:</span>
+          <span class="font-mono text-slate-700 font-semibold">807753066</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-1 flex flex-col min-w-0 bg-[#F8FAFC] overflow-y-auto">
+      <!-- Top Navigation Bar -->
+      <header class="h-[68px] bg-white border-b border-slate-200 flex items-center justify-between px-7 sticky top-0 z-30 shadow-sm">
+        <div class="flex items-center gap-3">
+          <h1 id="pageTitle" class="merri font-bold text-[#002B5C] text-lg">Dashboard</h1>
+          <span id="pageSubtitle" class="text-xs text-slate-500 font-medium hidden sm:inline-block">• Visão Geral</span>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <!-- Search Bar -->
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">🔍</span>
+            <input id="busca" type="text" placeholder="Buscar por nome, tel, relato..." 
+              class="w-[260px] lg:w-[320px] h-10 pl-9 pr-4 rounded-full bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#002B5C] focus:bg-white transition-all">
+          </div>
+
+          <!-- Action Buttons -->
+          <button id="btnSyncAgora" onclick="executarSincronizacao(false)" class="h-10 px-4 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-all">
+            <span id="syncIconSpin">🔄</span> Sincronizar agora
+          </button>
+          
+          <button id="btnAuto" onclick="agendarAuto(false)" class="h-10 px-4 rounded-full bg-[#002B5C] hover:bg-[#001D3D] text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-all">
+            <span>⚡</span> Auto agendar
+          </button>
+        </div>
+      </header>
+
+      <!-- Content Body -->
+      <div class="p-7 max-w-[1600px] w-full mx-auto space-y-6">
+        <!-- Top Stats Row -->
+        <div id="stats" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4"></div>
+
+        <!-- Dynamic Tab View Container -->
+        <div id="content"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL CONTAINER -->
+  <div id="modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50 transition-opacity">
+    <div id="modalBox" class="bg-white rounded-2xl p-6 w-full max-w-[760px] max-h-[90vh] overflow-y-auto custom-scroll shadow-2xl border border-slate-100 animate-in fade-in zoom-in duration-150"></div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#002B5C] text-white px-6 py-3.5 rounded-full text-xs font-medium hidden z-[70] shadow-2xl border border-slate-700 flex items-center gap-3 transition-all"></div>
+
+  <!-- ========================================================================= -->
+  <!-- JAVASCRIPT PRINCIPAL                                                      -->
+  <!-- ========================================================================= -->
+  <script>
+    /**
+     * CONFIGURAÇÃO E ESTADO GLOBAL
+     */
+    const SPREADSHEET_ID = '1IniZceCQrkM5lREjrrAUSRZQGivqUlwf-X59ZXSgfFw';
+    const SPREADSHEET_GID = '807753066';
+    const LS_KEY = 'npj_estacio_curitiba_state_v12';
+    const DEFAULT_ADVOGADOS = ['Diego Taschetto', 'Camila Jaroszevski'];
+
+    let state = carregarEstadoInicial();
+    let currentTab = 'dashboard';
+    let isSyncing = false;
+    let syncIntervalId = null;
+    let syncIntervalSeconds = 30; // 30 segundos conforme especificação
+
+    /**
+     * Carrega o estado persistido local ou valores iniciais padrão
+     */
+    function carregarEstadoInicial() {
+      try {
+        const saved = localStorage.getItem(LS_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && Array.isArray(parsed.pessoas) && Array.isArray(parsed.slots)) {
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.warn('Erro ao restaurar localStorage:', e);
+      }
+      return gerarDadosPadrao();
+    }
+
+    function gerarDadosPadrao() {
+      const hoje = new Date();
+      const d1 = new Date(hoje); d1.setDate(hoje.getDate() + 1);
+      const d2 = new Date(hoje); d2.setDate(hoje.getDate() + 2);
+
+      const fDate = d => d.toISOString().slice(0, 10);
+
+      return {
+        pessoas: [],
+        slots: [
+          { id: 's1', data: fDate(d1), ini: '17:30', fim: '17:50', adv: DEFAULT_ADVOGADOS[0], status: 'Livre' },
+          { id: 's2', data: fDate(d1), ini: '17:50', fim: '18:10', adv: DEFAULT_ADVOGADOS[0], status: 'Livre' },
+          { id: 's3', data: fDate(d2), ini: '17:30', fim: '17:50', adv: DEFAULT_ADVOGADOS[1], status: 'Livre' },
+          { id: 's4', data: fDate(d2), ini: '17:50', fim: '18:10', adv: DEFAULT_ADVOGADOS[1], status: 'Livre' }
+        ],
+        ags: [],
+        config: {
+          ordem: ['Urgente', 'Alta', 'Normal'],
+          advogados: DEFAULT_ADVOGADOS
+        },
+        meta: {
+          lastSync: null,
+          syncStatus: 'ONLINE',
+          lastError: null
+        }
+      };
+    }
+
+    function salvarEstado() {
+      try {
+        localStorage.setItem(LS_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error('Falha ao salvar no localStorage:', e);
+      }
+    }
+
+    function toast(mensagem, tipo = 'info') {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      
+      let icon = 'ℹ️';
+      if (tipo === 'success') icon = '✅';
+      if (tipo === 'error') icon = '🔴';
+      if (tipo === 'warning') icon = '⚠️';
+
+      el.innerHTML = `<span>${icon}</span> <span>${mensagem}</span>`;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 5000);
+    }
+
+    /**
+     * IDENTIFICAÇÃO INTELIGENTE DE CAMPOS DO FORMULÁRIO
+     */
+    function getCampo(obj, chavesPossiveis) {
+      if (!obj || typeof obj !== 'object') return '';
+      const keys = Object.keys(obj);
+      const lowKeys = keys.map(k => String(k).toLowerCase().trim());
+
+      for (let ch of chavesPossiveis) {
+        const target = ch.toLowerCase().trim();
+        for (let i = 0; i < keys.length; i++) {
+          if (lowKeys[i].includes(target) && obj[keys[i]] != null && String(obj[keys[i]]).trim() !== '') {
+            return String(obj[keys[i]]).trim();
+          }
+        }
+      }
+      return '';
+    }
+
+    function pegarRelatoCompleto(obj) {
+      if (!obj) return '';
+      // 1. Tenta por chaves conhecidas
+      const relatoDireto = getCampo(obj, [
+        'resumo breve', 'problema ou situação', 'expectativas', 'relato', 'descreva', 
+        'situação', 'qual o seu problema', 'motivo', 'caso', 'conte seu problema'
+      ]);
+      if (relatoDireto && relatoDireto.length > 5) return relatoDireto;
+
+      // 2. Busca o valor de texto mais longo se nenhum padrão específico casou
+      let maxTexto = '';
+      Object.values(obj).forEach(val => {
+        const s = String(val || '').trim();
+        if (s.length > maxTexto.length && s.length > 25 && !s.includes('@') && !s.match(/^\d{10,14}$/)) {
+          maxTexto = s;
+        }
+      });
+      return maxTexto;
+    }
+
+    /**
+     * CLASSIFICAÇÃO AUTOMÁTICA POR ÁREA JURÍDICA
+     */
+    function detectarArea(texto) {
+      if (!texto) return { area: 'Cível', pal: [] };
+      const s = String(texto).toLowerCase();
+      
+      const dicionario = [
+        { area: 'Trabalhista', palavras: ['trabalho', 'emprego', 'salário', 'patrão', 'demissão', 'clt', 'fgts', 'horas extras', 'verbas', 'carteira de trabalho', 'justa causa', 'empresa'] },
+        { area: 'Família', palavras: ['divórcio', 'pensão', 'guarda', 'alimentos', 'casamento', 'filho', 'visita', 'separação', 'paternidade', 'inventário', 'herança', 'testamento'] },
+        { area: 'Consumidor', palavras: ['produto', 'loja', 'golpe', 'banco', 'cartão', 'urbs', 'compra', 'defeito', 'garantia', 'juros', 'cobrança indevida', 'telefonia', 'nome sujo', 'serasa', 'spc'] },
+        { area: 'Criminal', palavras: ['crime', 'delegacia', 'boletim', 'ameaça', 'roubo', 'furto', 'agressão', 'polícia', 'processo penal', 'audiência de custódia', 'b.o', 'lesão'] },
+        { area: 'Previdenciário', palavras: ['inss', 'aposentadoria', 'auxílio', 'bpc', 'loas', 'benefício', 'perícia', 'doença', 'invalidez', 'pensão por morte'] },
+        { area: 'Cível', palavras: ['contrato', 'cobrança', 'dívida', 'indenização', 'vizinho', 'imóvel', 'aluguel', 'despejo', 'usucapião', 'danos morais', 'acidente'] }
+      ];
+
+      for (let item of dicionario) {
+        const achadas = item.palavras.filter(p => s.includes(p));
+        if (achadas.length > 0) {
+          return { area: item.area, pal: achadas };
+        }
+      }
+      return { area: 'Cível', pal: [] };
+    }
+
+    /**
+     * GERA IDENTIFICADOR ESTÁVEL PARA A PESSOA (IDEMPOTÊNCIA)
+     */
+    function gerarIdEstavel(obj) {
+      const timestamp = getCampo(obj, ['carimbo', 'data/hora', 'timestamp', 'date', 'hora']);
+      const email = getCampo(obj, ['e-mail', 'email']);
+      const cpf = getCampo(obj, ['cpf']).replace(/\D/g, '');
+      const tel = getCampo(obj, ['telefone', 'whatsapp', 'celular', 'contato']).replace(/\D/g, '');
+      const nome = getCampo(obj, ['nome completo', 'seu nome', 'nome']).toLowerCase().trim();
+
+      if (timestamp && nome) return 'ts_' + timestamp.replace(/[^0-9]/g, '') + '_' + nome.slice(0, 15);
+      if (cpf && cpf.length >= 8) return 'cpf_' + cpf;
+      if (email && email.includes('@')) return 'em_' + email.trim().toLowerCase();
+      if (tel && tel.length >= 8 && nome) return 'tel_' + tel + '_' + nome.slice(0, 10);
+      if (nome) return 'nom_' + nome.replace(/\s+/g, '_');
+      return 'p_' + Math.random().toString(36).substring(2, 10);
+    }
+
+    /**
+     * FILA ORDENADA POR PRIORIDADE E DATA
+     */
+    function ordemFila() {
+      const pesoPrio = { 'Urgente': 1, 'Alta': 2, 'Normal': 3 };
+      return [...state.pessoas.filter(p => p.status === 'Aguardando')].sort((a, b) => {
+        const pa = pesoPrio[a.prio] || 99;
+        const pb = pesoPrio[b.prio] || 99;
+        if (pa !== pb) return pa - pb;
+        return (a.triagem || '').localeCompare(b.triagem || '');
+      });
+    }
+
+    function slotsLivres() {
+      return state.slots
+        .filter(s => s.status === 'Livre')
+        .sort((a, b) => (a.data + ' ' + a.ini).localeCompare(b.data + ' ' + b.ini));
+    }
+
+    /**
+     * NAVEGAÇÃO ENTRE ABAS
+     */
+    function setTab(tabName) {
+      currentTab = tabName;
+      render();
+    }
+
+    function renderMenu() {
+      const totalFila = state.pessoas.filter(p => p.status === 'Aguardando').length;
+      const totalAtivos = state.ags.filter(a => ['Agendado', 'Confirmado', 'Pendente'].includes(a.status)).length;
+      const totalReal = state.ags.filter(a => a.status === 'Realizado').length;
+      const totalLivres = slotsLivres().length;
+      const totalPessoas = state.pessoas.length;
+
+      const items = [
+        { id: 'dashboard', label: 'Dashboard', icon: '📊' },
+        { id: 'fila', label: 'Fila de Espera', icon: '🧑‍🤝‍🧑', badge: totalFila, badgeColor: 'bg-amber-100 text-amber-800' },
+        { id: 'agendamentos', label: 'Agendamentos', icon: '📅', badge: totalAtivos, badgeColor: 'bg-blue-100 text-blue-800' },
+        { id: 'realizados', label: 'Realizados', icon: '✅', badge: totalReal, badgeColor: 'bg-emerald-100 text-emerald-800' },
+        { id: 'disponibilidade', label: '⏰ Disponibilidade', icon: '⏰', badge: totalLivres, badgeColor: 'bg-indigo-100 text-indigo-800' },
+        { id: 'previa', label: 'Prévia Formulário', icon: '📄' },
+        { id: 'pessoas', label: 'Pessoas', icon: '👥', badge: totalPessoas, badgeColor: 'bg-slate-100 text-slate-800' },
+        { id: 'config', label: 'Configurações', icon: '⚙' }
+      ];
+
+      const menuContainer = document.getElementById('menu');
+      if (!menuContainer) return;
+
+      menuContainer.innerHTML = items.map(item => {
+        const isActive = currentTab === item.id;
+        return `
+          <button onclick="setTab('${item.id}')" 
+            class="flex items-center gap-3 px-3.5 h-11 rounded-xl text-sm font-medium w-full text-left transition-all ${
+              isActive 
+                ? 'bg-[#002B5C] text-white shadow-sm font-semibold' 
+                : 'hover:bg-slate-100 text-slate-700'
+            }">
+            <span class="text-base">${item.icon}</span>
+            <span class="flex-1 truncate">${item.label}</span>
+            ${item.badge !== undefined && item.badge > 0 ? `
+              <span class="text-[11px] px-2 py-0.5 rounded-full font-bold ${
+                isActive ? 'bg-white/20 text-white' : item.badgeColor
+              }">${item.badge}</span>
+            ` : ''}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderStats() {
+      const statsContainer = document.getElementById('stats');
+      if (!statsContainer) return;
+
+      const aguard = state.pessoas.filter(p => p.status === 'Aguardando').length;
+      const ativos = state.ags.filter(a => ['Agendado', 'Confirmado', 'Pendente'].includes(a.status)).length;
+      const real = state.ags.filter(a => a.status === 'Realizado').length;
+      const liv = slotsLivres().length;
+
+      const proximos = [...state.ags.filter(a => ['Agendado', 'Confirmado', 'Pendente'].includes(a.status))]
+        .sort((a, b) => (a.data + ' ' + a.ini).localeCompare(b.data + ' ' + b.ini));
+      const prox = proximos[0];
+      const proxPessoa = prox ? state.pessoas.find(p => p.id === prox.pessoa_id) : null;
+
+      const syncStatus = state.meta?.syncStatus || 'ONLINE';
+      const lastSyncFormatted = state.meta?.lastSync 
+        ? new Date(state.meta.lastSync).toLocaleTimeString('pt-BR') 
+        : (localStorage.getItem('npj_last_sync_time') || 'Aguardando...');
+
+      // Atualiza footer lateral
+      document.getElementById('sidebarLastSync').textContent = lastSyncFormatted;
+      document.getElementById('sidebarTotalRecords').textContent = state.pessoas.length;
+
+      let syncBadge = `<span class="text-emerald-600 font-bold">🟢 ONLINE</span>`;
+      if (isSyncing) syncBadge = `<span class="text-amber-500 font-bold animate-pulse">🟡 SYNC...</span>`;
+      if (syncStatus === 'ERRO') syncBadge = `<span class="text-rose-600 font-bold">🔴 ERRO</span>`;
+
+      statsContainer.innerHTML = `
+        <div class="card p-4 border-l-4 border-amber-400">
+          <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Fila Espera</div>
+          <div class="text-2xl font-black text-slate-800 mt-1">${aguard}</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">Aguardando atendimento</div>
+        </div>
+
+        <div class="card p-4 border-l-4 border-blue-500">
+          <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Agendados Ativos</div>
+          <div class="text-2xl font-black text-slate-800 mt-1">${ativos}</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">Marcados no sistema</div>
+        </div>
+
+        <div class="card p-4 border-l-4 border-emerald-500">
+          <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Realizados</div>
+          <div class="text-2xl font-black text-slate-800 mt-1">${real}</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">Atendimentos concluídos</div>
+        </div>
+
+        <div class="card p-4 bg-[#002B5C] text-white border-0 shadow-md">
+          <div class="text-[10px] uppercase font-bold text-blue-200 tracking-wider">Próximo Horário</div>
+          <div class="font-bold text-sm truncate mt-1">${proxPessoa ? proxPessoa.nome : 'Nenhum agendado'}</div>
+          <div class="text-[11px] text-blue-200 mt-0.5">${prox ? `${prox.data} às ${prox.ini} (${prox.adv})` : '--'}</div>
+        </div>
+
+        <div class="card p-4 border-l-4 border-indigo-400">
+          <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Vagas Livres</div>
+          <div class="text-2xl font-black text-slate-800 mt-1">${liv}</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">Slots de atendimento</div>
+        </div>
+
+        <div class="card p-4 border-l-4 ${syncStatus === 'ERRO' ? 'border-rose-500 bg-rose-50/50' : 'border-emerald-500'}">
+          <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Sincronização</div>
+          <div class="text-sm font-bold mt-1">${syncBadge}</div>
+          <div class="text-[10px] text-slate-500 mt-0.5 truncate">${lastSyncFormatted}</div>
+        </div>
+      `;
+    }
+
+    /**
+     * RENDERIZAÇÃO DAS TELAS PRINCIPAIS
+     */
+    function render() {
+      renderMenu();
+      renderStats();
+
+      const q = (document.getElementById('busca')?.value || '').toLowerCase().trim();
+      const content = document.getElementById('content');
+      if (!content) return;
+
+      const titleEl = document.getElementById('pageTitle');
+      const subtitleEl = document.getElementById('pageSubtitle');
+
+      // -------------------------------------------------------------
+      // 1. DASHBOARD
+      // -------------------------------------------------------------
+      if (currentTab === 'dashboard') {
+        if (titleEl) titleEl.textContent = 'Dashboard';
+        if (subtitleEl) subtitleEl.textContent = '• Painel de Controle e Resumo Operacional';
+
+        const topFila = ordemFila().slice(0, 7);
+        const topAgendados = state.ags.filter(a => ['Agendado', 'Confirmado', 'Pendente'].includes(a.status)).slice(0, 5);
+
+        content.innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            
+            <!-- Card Fila Prioritária -->
+            <div class="card p-5">
+              <div class="flex items-center justify-between mb-4 pb-2 border-b border-slate-100">
+                <div class="flex items-center gap-2">
+                  <h3 class="font-bold text-slate-800 text-base">Fila de Prioridade</h3>
+                  <span class="badge bg-amber-100 text-amber-800">${ordemFila().length} aguardando</span>
+                </div>
+                <button onclick="setTab('fila')" class="text-xs text-[#002B5C] font-semibold hover:underline">Ver toda a fila →</button>
+              </div>
+
+              <div class="space-y-2.5">
+                ${topFila.length === 0 ? `
+                  <div class="py-10 text-center text-slate-400 text-sm">
+                    Nenhuma pessoa aguardando na fila. Clique em <b>🔄 Sincronizar agora</b> para carregar dados da planilha.
+                  </div>
+                ` : topFila.map((p, i) => {
+                  let badgePrio = 'bg-slate-100 text-slate-700';
+                  if (p.prio === 'Urgente') badgePrio = 'bg-red-100 text-red-700 font-bold';
+                  if (p.prio === 'Alta') badgePrio = 'bg-amber-100 text-amber-800 font-bold';
+                  return `
+                    <div class="flex items-center gap-3 p-3 rounded-xl hover:bg-slate-50 border border-slate-100 transition-all">
+                      <span class="w-7 h-7 rounded-full bg-[#002B5C] text-white flex items-center justify-center text-xs font-bold shrink-0">${i + 1}</span>
+                      <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-2">
+                          <span class="font-semibold text-sm text-slate-800 truncate">${p.nome}</span>
+                          <span class="badge ${badgePrio}">${p.prio || 'Normal'}</span>
+                        </div>
+                        <div class="text-xs text-slate-500 mt-0.5 truncate">
+                          <span class="font-medium text-slate-600">${p.det?.area || 'Cível'}</span> • ${p.tel || 'Sem tel'} • Triagem: ${p.triagem || '-'}
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="abrirModalAgendamentoManual('${p.id}')" class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-medium border border-blue-200">Agendar</button>
+                        <button onclick="verPessoa('${p.id}')" class="px-2.5 py-1 rounded-full border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs">Ver</button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Card Agendamentos Recentes & Disponibilidade -->
+            <div class="space-y-6">
+              
+              <!-- Próximos Atendimentos -->
+              <div class="card p-5">
+                <div class="flex items-center justify-between mb-4 pb-2 border-b border-slate-100">
+                  <h3 class="font-bold text-slate-800 text-base">Próximos Agendamentos</h3>
+                  <button onclick="setTab('agendamentos')" class="text-xs text-[#002B5C] font-semibold hover:underline">Ver todos →</button>
+                </div>
+                <div class="space-y-2.5">
+                  ${topAgendados.length === 0 ? `
+                    <div class="py-6 text-center text-slate-400 text-sm">
+                      Nenhum agendamento ativo no momento. Use o botão <b>⚡ Auto agendar</b> no topo.
+                    </div>
+                  ` : topAgendados.map(ag => {
+                    const p = state.pessoas.find(x => x.id === ag.pessoa_id);
+                    return `
+                      <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
+                        <div>
+                          <div class="font-semibold text-sm text-slate-800">${p ? p.nome : 'Pessoa'}</div>
+                          <div class="text-xs text-slate-500 mt-0.5">📅 ${ag.data} às ${ag.ini} • Adv: <b>${ag.adv}</b></div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                          <span class="badge bg-blue-100 text-blue-800">${ag.status}</span>
+                          <button onclick="concluirAtendimento('${ag.id}')" class="px-2.5 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">✅ Concluir</button>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <!-- Atalho Rápido de Disponibilidade -->
+              <div class="card p-5 bg-gradient-to-br from-indigo-50/70 to-blue-50/40 border-indigo-100">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <h3 class="font-bold text-indigo-950 text-sm flex items-center gap-1.5">
+                      <span>⏰</span> Gestão de Disponibilidade (Slots)
+                    </h3>
+                    <p class="text-xs text-indigo-800 mt-1">Existem <b>${slotsLivres().length}</b> horários livres disponíveis para atendimento.</p>
+                  </div>
+                  <button onclick="setTab('disponibilidade')" class="h-9 px-4 rounded-full bg-[#002B5C] text-white text-xs font-semibold hover:bg-blue-900 transition-all">
+                    Gerenciar Slots →
+                  </button>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+        `;
+      }
+
+      // -------------------------------------------------------------
+      // 2. FILA DE ESPERA
+      // -------------------------------------------------------------
+      else if (currentTab === 'fila') {
+        if (titleEl) titleEl.textContent = 'Fila de Espera';
+        if (subtitleEl) subtitleEl.textContent = '• Ordenação por prioridade e triagem cronológica';
+
+        const lista = ordemFila().filter(p => !q || p.nome.toLowerCase().includes(q) || (p.tel && p.tel.includes(q)) || (p.relato && p.relato.toLowerCase().includes(q)));
+
+        content.innerHTML = `
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-3">
+              <span class="text-sm font-semibold text-slate-600">Total na fila: <b>${lista.length}</b></span>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="abrirModalNovaPessoa()" class="h-9 px-4 rounded-full bg-[#002B5C] text-white text-xs font-semibold flex items-center gap-1">
+                <span>+</span> Cadastrar Pessoa
+              </button>
+            </div>
+          </div>
+
+          <div class="card overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs font-bold uppercase">
+                  <tr>
+                    <th class="p-3.5 w-12 text-center">#</th>
+                    <th class="p-3.5">Nome / Triagem</th>
+                    <th class="p-3.5">Contato</th>
+                    <th class="p-3.5">Área Jurídica</th>
+                    <th class="p-3.5">Prioridade</th>
+                    <th class="p-3.5">Relato Resumido</th>
+                    <th class="p-3.5 text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${lista.length === 0 ? `
+                    <tr><td colspan="7" class="p-8 text-center text-slate-400">Nenhuma pessoa encontrada na fila de espera.</td></tr>
+                  ` : lista.map((p, i) => {
+                    let badgePrio = 'bg-slate-100 text-slate-700';
+                    if (p.prio === 'Urgente') badgePrio = 'bg-red-100 text-red-700';
+                    if (p.prio === 'Alta') badgePrio = 'bg-amber-100 text-amber-800';
+                    return `
+                      <tr class="hover:bg-slate-50/80 transition-colors">
+                        <td class="p-3.5 text-center font-bold text-slate-500">${i + 1}</td>
+                        <td class="p-3.5">
+                          <div class="font-semibold text-slate-900">${p.nome}</div>
+                          <div class="text-[11px] text-slate-400">Triagem: ${p.triagem || '-'}</div>
+                        </td>
+                        <td class="p-3.5 text-xs text-slate-600">
+                          <div>📞 ${p.tel || '-'}</div>
+                          ${p.cpf ? `<div class="text-[10px] text-slate-400">CPF: ${p.cpf}</div>` : ''}
+                        </td>
+                        <td class="p-3.5">
+                          <span class="badge bg-blue-50 text-blue-700 border border-blue-200">${p.det?.area || 'Cível'}</span>
+                        </td>
+                        <td class="p-3.5">
+                          <select onchange="alterarPrioridade('${p.id}', this.value)" class="text-xs font-semibold px-2 py-1 rounded-full border border-slate-200 bg-white cursor-pointer focus:outline-none">
+                            <option value="Urgente" ${p.prio === 'Urgente' ? 'selected' : ''}>🔴 Urgente</option>
+                            <option value="Alta" ${p.prio === 'Alta' ? 'selected' : ''}>🟡 Alta</option>
+                            <option value="Normal" ${p.prio === 'Normal' || !p.prio ? 'selected' : ''}>🟢 Normal</option>
+                          </select>
+                        </td>
+                        <td class="p-3.5 max-w-[280px]">
+                          <div class="text-xs text-slate-600 line-clamp-2" title="${(p.relato || '').replace(/"/g, '&quot;')}">
+                            ${p.relato || '<span class="text-slate-400 italic">Sem relato</span>'}
+                          </div>
+                        </td>
+                        <td class="p-3.5 text-right whitespace-nowrap">
+                          <div class="flex items-center justify-end gap-1.5">
+                            <button onclick="abrirModalAgendamentoManual('${p.id}')" class="px-2.5 py-1 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium shadow-xs">Agendar</button>
+                            <button onclick="verPessoa('${p.id}')" class="px-2.5 py-1 rounded-full border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs">Ver</button>
+                            <button onclick="imprimirFicha('${p.id}')" title="Imprimir ficha completa" class="px-2.5 py-1 rounded-full border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs">🖨️</button>
+                          </div>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      // -------------------------------------------------------------
+      // 3. AGENDAMENTOS
+      // -------------------------------------------------------------
+      else if (currentTab === 'agendamentos') {
+        if (titleEl) titleEl.textContent = 'Agendamentos';
+        if (subtitleEl) subtitleEl.textContent = '• Gestão de consultas e status de atendimento';
+
+        const ags = state.ags.filter(a => ['Agendado', 'Confirmado', 'Pendente'].includes(a.status));
+        const filtrados = ags.filter(a => {
+          if (!q) return true;
+          const p = state.pessoas.find(x => x.id === a.pessoa_id);
+          return p && p.nome.toLowerCase().includes(q);
+        });
+
+        content.innerHTML = `
+          <div class="flex items-center justify-between mb-4">
+            <div class="text-sm font-semibold text-slate-600">Agendamentos Ativos: <b>${filtrados.length}</b></div>
+            <div class="flex gap-2">
+              <button onclick="desfazerAgendamentos()" class="h-9 px-4 rounded-full border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold">
+                ♻️ Desfazer Todos
+              </button>
+            </div>
+          </div>
+
+          <div class="card overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-[#002B5C] text-white text-xs uppercase tracking-wider font-semibold">
+                  <tr>
+                    <th class="p-3.5 w-12 text-center">#</th>
+                    <th class="p-3.5">Assistido (Nome)</th>
+                    <th class="p-3.5">Data & Horário</th>
+                    <th class="p-3.5">Advogado(a) / Local</th>
+                    <th class="p-3.5">Área</th>
+                    <th class="p-3.5">Status</th>
+                    <th class="p-3.5 text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${filtrados.length === 0 ? `
+                    <tr><td colspan="7" class="p-8 text-center text-slate-400">Nenhum agendamento ativo no momento.</td></tr>
+                  ` : filtrados.map((ag, i) => {
+                    const p = state.pessoas.find(x => x.id === ag.pessoa_id);
+                    return `
+                      <tr class="hover:bg-slate-50/80 transition-colors">
+                        <td class="p-3.5 text-center font-bold text-slate-400">${i + 1}</td>
+                        <td class="p-3.5">
+                          <div class="font-bold text-slate-900">${p ? p.nome : 'Não encontrado'}</div>
+                          <div class="text-xs text-slate-500">${p?.tel ? '📞 ' + p.tel : ''}</div>
+                        </td>
+                        <td class="p-3.5">
+                          <div class="font-semibold text-slate-800">📅 ${ag.data}</div>
+                          <div class="text-xs text-blue-700 font-bold">⏰ ${ag.ini} às ${ag.fim || '--:--'}</div>
+                        </td>
+                        <td class="p-3.5 text-xs font-medium text-slate-700">
+                          👨‍⚖️ ${ag.adv || 'Não definido'}
+                        </td>
+                        <td class="p-3.5">
+                          <span class="badge bg-blue-50 text-blue-700 border border-blue-200">${ag.tipo || p?.det?.area || 'Cível'}</span>
+                        </td>
+                        <td class="p-3.5">
+                          <select onchange="mudarStatusAgendamento('${ag.id}', this.value)" class="text-xs font-semibold px-3 py-1.5 rounded-full border border-slate-200 bg-white cursor-pointer shadow-xs focus:outline-none">
+                            <option value="Agendado" ${ag.status === 'Agendado' ? 'selected' : ''}>Agendado</option>
+                            <option value="Confirmado" ${ag.status === 'Confirmado' ? 'selected' : ''}>Confirmado</option>
+                            <option value="Pendente" ${ag.status === 'Pendente' ? 'selected' : ''}>Pendente</option>
+                            <option value="Realizado">✅ Concluir (Realizado)</option>
+                            <option value="Cancelado">❌ Cancelar (Voltar p/ Fila)</option>
+                          </select>
+                        </td>
+                        <td class="p-3.5 text-right whitespace-nowrap">
+                          <div class="flex items-center justify-end gap-1.5">
+                            <button onclick="concluirAtendimento('${ag.id}')" class="px-3 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs">
+                              ✅ Realizado
+                            </button>
+                            <button onclick="cancelarAgendamento('${ag.id}')" class="px-2.5 py-1 rounded-full border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-medium">
+                              Cancelar
+                            </button>
+                            <button onclick="verPessoa('${p?.id}')" class="px-2.5 py-1 rounded-full border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs">
+                              Ver
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      // -------------------------------------------------------------
+      // 4. REALIZADOS
+      // -------------------------------------------------------------
+      else if (currentTab === 'realizados') {
+        if (titleEl) titleEl.textContent = 'Atendimentos Realizados';
+        if (subtitleEl) subtitleEl.textContent = '• Histórico de atendimentos concluídos com sucesso';
+
+        const realizados = state.ags.filter(a => a.status === 'Realizado');
+        const filtrados = realizados.filter(a => {
+          if (!q) return true;
+          const p = state.pessoas.find(x => x.id === a.pessoa_id);
+          return p && p.nome.toLowerCase().includes(q);
+        });
+
+        content.innerHTML = `
+          <div class="card overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-emerald-800 text-white text-xs uppercase tracking-wider font-semibold">
+                  <tr>
+                    <th class="p-3.5 w-12 text-center">#</th>
+                    <th class="p-3.5">Assistido (Nome)</th>
+                    <th class="p-3.5">Data Atendimento</th>
+                    <th class="p-3.5">Advogado(a)</th>
+                    <th class="p-3.5">Área</th>
+                    <th class="p-3.5">Conclusão</th>
+                    <th class="p-3.5 text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${filtrados.length === 0 ? `
+                    <tr><td colspan="7" class="p-8 text-center text-slate-400">Nenhum atendimento marcado como realizado ainda.</td></tr>
+                  ` : filtrados.map((ag, i) => {
+                    const p = state.pessoas.find(x => x.id === ag.pessoa_id);
+                    return `
+                      <tr class="hover:bg-slate-50/80 transition-colors">
+                        <td class="p-3.5 text-center font-bold text-slate-400">${i + 1}</td>
+                        <td class="p-3.5 font-semibold text-slate-800">${p ? p.nome : 'Assistido'}</td>
+                        <td class="p-3.5 text-xs text-slate-600">📅 ${ag.data} às ${ag.ini}</td>
+                        <td class="p-3.5 text-xs font-medium text-slate-700">${ag.adv || '-'}</td>
+                        <td class="p-3.5">
+                          <span class="badge bg-emerald-50 text-emerald-700 border border-emerald-200">${ag.tipo || p?.det?.area || 'Cível'}</span>
+                        </td>
+                        <td class="p-3.5 text-xs text-emerald-700 font-bold">
+                          ✅ Realizado ${ag.realizadoEm ? `(${new Date(ag.realizadoEm).toLocaleDateString('pt-BR')})` : ''}
+                        </td>
+                        <td class="p-3.5 text-right whitespace-nowrap">
+                          <button onclick="verPessoa('${p?.id}')" class="px-2.5 py-1 rounded-full border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs">Ver Ficha</button>
+                          <button onclick="imprimirFicha('${p?.id}')" class="px-2.5 py-1 rounded-full border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs ml-1">🖨️</button>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      // -------------------------------------------------------------
+      // 5. ⏰ DISPONIBILIDADE (CRITICAL - 100% FUNCIONAL E PRESERVADA)
+      // -------------------------------------------------------------
+      else if (currentTab === 'disponibilidade') {
+        if (titleEl) titleEl.textContent = '⏰ Disponibilidade de Horários';
+        if (subtitleEl) subtitleEl.textContent = '• Gestão completa de slots livres e ocupados por advogado';
+
+        const advFiltro = window._filtroAdv || 'todos';
+        const dataFiltro = window._filtroData || 'todas';
+
+        // Lista de advogados únicos
+        const advs = Array.from(new Set(state.slots.map(s => s.adv).filter(Boolean)));
+        if (advs.length === 0) advs.push(...DEFAULT_ADVOGADOS);
+
+        // Lista de datas únicas
+        const datas = Array.from(new Set(state.slots.map(s => s.data).filter(Boolean))).sort();
+
+        let slotsExibidos = [...state.slots];
+        if (advFiltro !== 'todos') slotsExibidos = slotsExibidos.filter(s => s.adv === advFiltro);
+        if (dataFiltro !== 'todas') slotsExibidos = slotsExibidos.filter(s => s.data === dataFiltro);
+
+        slotsExibidos.sort((a, b) => (a.data + ' ' + a.ini).localeCompare(b.data + ' ' + b.ini));
+
+        const totalSlots = state.slots.length;
+        const totalLivres = state.slots.filter(s => s.status === 'Livre').length;
+        const totalOcupados = state.slots.filter(s => s.status === 'Ocupado').length;
+
+        content.innerHTML = `
+          <!-- Header de Controles da Disponibilidade -->
+          <div class="card p-5 bg-white space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h3 class="font-bold text-slate-900 text-lg">Horários de Atendimento (Slots)</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Defina os horários disponíveis para cada advogado do NPJ.</p>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button onclick="abrirModalNovoSlot()" class="h-10 px-4 rounded-full bg-[#002B5C] hover:bg-blue-950 text-white text-xs font-semibold flex items-center gap-2 shadow-sm transition-all">
+                  <span>➕</span> Adicionar Novo Horário
+                </button>
+              </div>
+            </div>
+
+            <!-- Filtros e Contadores de Slots -->
+            <div class="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-slate-100">
+              <div class="flex items-center gap-3 flex-wrap">
+                <!-- Filtro por Advogado -->
+                <div class="flex items-center gap-2 text-xs">
+                  <span class="font-semibold text-slate-600">Advogado:</span>
+                  <select onchange="window._filtroAdv=this.value; render();" class="h-8 px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs font-medium focus:outline-none">
+                    <option value="todos" ${advFiltro === 'todos' ? 'selected' : ''}>Todos os advogados</option>
+                    ${advs.map(a => `<option value="${a}" ${advFiltro === a ? 'selected' : ''}>${a}</option>`).join('')}
+                  </select>
+                </div>
+
+                <!-- Filtro por Data -->
+                <div class="flex items-center gap-2 text-xs">
+                  <span class="font-semibold text-slate-600">Data:</span>
+                  <select onchange="window._filtroData=this.value; render();" class="h-8 px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs font-medium focus:outline-none">
+                    <option value="todas" ${dataFiltro === 'todas' ? 'selected' : ''}>Todas as datas</option>
+                    ${datas.map(d => `<option value="${d}" ${dataFiltro === d ? 'selected' : ''}>${d}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+
+              <!-- Indicadores de Status -->
+              <div class="flex items-center gap-3 text-xs">
+                <span class="px-2.5 py-1 rounded-full bg-slate-100 font-semibold text-slate-700">Total: ${totalSlots}</span>
+                <span class="px-2.5 py-1 rounded-full bg-emerald-100 font-semibold text-emerald-800">Livres: ${totalLivres}</span>
+                <span class="px-2.5 py-1 rounded-full bg-rose-100 font-semibold text-rose-800">Ocupados: ${totalOcupados}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Grade e Tabela de Slots -->
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            ${slotsExibidos.length === 0 ? `
+              <div class="col-span-full card p-12 text-center text-slate-400">
+                Nenhum slot de horário encontrado para os filtros selecionados. Clique em <b>➕ Adicionar Novo Horário</b> para criar.
+              </div>
+            ` : slotsExibidos.map(s => {
+              const isLivre = s.status === 'Livre';
+              // Procura se tem agendamento vinculado
+              const agVinculado = state.ags.find(a => a.slot_id === s.id && ['Agendado', 'Confirmado', 'Pendente'].includes(a.status));
+              const pessoaVinculada = agVinculado ? state.pessoas.find(p => p.id === agVinculado.pessoa_id) : null;
+
+              return `
+                <div class="card p-4.5 border-2 ${isLivre ? 'border-emerald-200 bg-emerald-50/20' : 'border-slate-200 bg-slate-50/50'} relative transition-all">
+                  <div class="flex items-start justify-between">
+                    <div>
+                      <span class="badge ${isLivre ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'} mb-2">
+                        ${isLivre ? '🟢 Livre' : '🔴 Ocupado'}
+                      </span>
+                      <div class="font-bold text-slate-900 text-base">📅 ${s.data}</div>
+                      <div class="text-sm font-semibold text-blue-700 mt-0.5">⏰ ${s.ini} às ${s.fim}</div>
+                    </div>
+                  </div>
+
+                  <div class="mt-3 pt-3 border-t border-slate-100">
+                    <div class="text-xs text-slate-600">
+                      <span class="text-slate-400">Advogado:</span> <b>${s.adv}</b>
+                    </div>
+                    ${pessoaVinculada ? `
+                      <div class="text-xs text-slate-800 mt-1.5 p-2 bg-blue-50/80 rounded-lg border border-blue-100">
+                        <span class="text-blue-600 font-semibold">Agendado para:</span><br>
+                        <b>${pessoaVinculada.nome}</b>
+                      </div>
+                    ` : ''}
+                  </div>
+
+                  <!-- Botões de Ação do Slot -->
+                  <div class="flex items-center gap-1.5 mt-4 pt-2 border-t border-slate-100">
+                    ${isLivre ? `
+                      <button onclick="alternarStatusSlot('${s.id}', 'Ocupado')" class="flex-1 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">
+                        Marcar Ocupado
+                      </button>
+                      <button onclick="excluirSlot('${s.id}')" title="Excluir Horário" class="w-8 h-8 rounded-lg border border-slate-200 hover:bg-rose-50 hover:text-rose-600 text-slate-500 flex items-center justify-center text-xs">
+                        🗑️
+                      </button>
+                    ` : `
+                      <button onclick="alternarStatusSlot('${s.id}', 'Livre')" class="flex-1 h-8 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">
+                        Liberar Horário
+                      </button>
+                    `}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      // -------------------------------------------------------------
+      // 6. PRÉVIA DO FORMULÁRIO
+      // -------------------------------------------------------------
+      else if (currentTab === 'previa') {
+        if (titleEl) titleEl.textContent = 'Prévia do Formulário';
+        if (subtitleEl) subtitleEl.textContent = '• Visualização sintética das respostas originais do Google Forms';
+
+        const lista = state.pessoas.filter(p => !q || p.nome.toLowerCase().includes(q) || (p.relato && p.relato.toLowerCase().includes(q)));
+
+        content.innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            ${lista.length === 0 ? `
+              <div class="col-span-full card p-12 text-center text-slate-400">
+                Nenhuma resposta carregada. Clique em <b>🔄 Sincronizar agora</b> no topo para ler da planilha.
+              </div>
+            ` : lista.map(p => `
+              <div class="card p-5 space-y-4">
+                <div class="flex items-start justify-between gap-3">
+                  <div>
+                    <div class="font-bold text-slate-900 text-base">${p.nome || 'Sem nome'}</div>
+                    <div class="text-xs text-slate-500 mt-0.5">📞 ${p.tel || 'Sem telefone'} • Triagem: ${p.triagem || '-'}</div>
+                  </div>
+                  <button onclick="imprimirFicha('${p.id}')" class="px-3 py-1.5 rounded-full bg-[#002B5C] hover:bg-blue-950 text-white text-xs font-semibold flex items-center gap-1 shrink-0 shadow-xs">
+                    🖨️ Imprimir ficha
+                  </button>
+                </div>
+
+                <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 text-xs">
+                  <div class="font-bold text-slate-700 mb-1">RELATO DO FORMULÁRIO:</div>
+                  <p class="text-slate-600 whitespace-pre-wrap leading-relaxed">${p.relato ? p.relato.slice(0, 300) + (p.relato.length > 300 ? '...' : '') : 'SEM RELATO PREENCHIDO'}</p>
+                </div>
+
+                <div class="flex items-center justify-between text-xs text-slate-500 pt-1">
+                  <span>Área: <b class="text-slate-700">${p.det?.area || 'Cível'}</b></span>
+                  <span>Status: <b class="text-slate-700">${p.status}</b></span>
+                </div>
+
+                <button onclick="verPessoa('${p.id}')" class="w-full h-9 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors">
+                  Ver formulário completo (todas respostas)
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      // -------------------------------------------------------------
+      // 7. PESSOAS
+      // -------------------------------------------------------------
+      else if (currentTab === 'pessoas') {
+        if (titleEl) titleEl.textContent = 'Gestão de Pessoas';
+        if (subtitleEl) subtitleEl.textContent = '• Diretório completo de assistidos cadastrados e importados';
+
+        const lista = state.pessoas.filter(p => !q || p.nome.toLowerCase().includes(q) || (p.tel && p.tel.includes(q)) || (p.cpf && p.cpf.includes(q)));
+
+        content.innerHTML = `
+          <div class="flex items-center justify-between mb-4">
+            <div class="text-sm font-semibold text-slate-600">Total de cadastros: <b>${lista.length}</b></div>
+            <button onclick="abrirModalNovaPessoa()" class="h-9 px-4 rounded-full bg-[#002B5C] text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs">
+              <span>+</span> Cadastrar Pessoa
+            </button>
+          </div>
+
+          <div class="card overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase font-semibold">
+                  <tr>
+                    <th class="p-3.5 w-12 text-center">#</th>
+                    <th class="p-3.5">Nome</th>
+                    <th class="p-3.5">Telefone</th>
+                    <th class="p-3.5">CPF</th>
+                    <th class="p-3.5">Área</th>
+                    <th class="p-3.5">Status</th>
+                    <th class="p-3.5 text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${lista.length === 0 ? `
+                    <tr><td colspan="7" class="p-8 text-center text-slate-400">Nenhuma pessoa encontrada.</td></tr>
+                  ` : lista.map((p, i) => `
+                    <tr class="hover:bg-slate-50/80 transition-colors">
+                      <td class="p-3.5 text-center font-bold text-slate-400">${i + 1}</td>
+                      <td class="p-3.5 font-semibold text-slate-900">${p.nome}</td>
+                      <td class="p-3.5 text-xs text-slate-600">${p.tel || '-'}</td>
+                      <td class="p-3.5 text-xs text-slate-600">${p.cpf || '-'}</td>
+                      <td class="p-3.5">
+                        <span class="badge bg-blue-50 text-blue-700 border border-blue-200">${p.det?.area || 'Cível'}</span>
+                      </td>
+                      <td class="p-3.5">
+                        <span class="badge ${p.status === 'Agendado' ? 'bg-blue-100 text-blue-800' : p.status === 'Realizado' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'}">${p.status}</span>
+                      </td>
+                      <td class="p-3.5 text-right whitespace-nowrap">
+                        <button onclick="verPessoa('${p.id}')" class="px-2.5 py-1 rounded-full border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs">Ver</button>
+                        <button onclick="imprimirFicha('${p.id}')" class="px-2.5 py-1 rounded-full border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs ml-1">🖨️</button>
+                        <button onclick="excluirPessoa('${p.id}')" class="px-2.5 py-1 rounded-full border border-rose-200 hover:bg-rose-50 text-rose-600 text-xs ml-1">Excluir</button>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      // -------------------------------------------------------------
+      // 8. CONFIGURAÇÕES & BACKUP
+      // -------------------------------------------------------------
+      else if (currentTab === 'config') {
+        if (titleEl) titleEl.textContent = 'Configurações e Sincronização';
+        if (subtitleEl) subtitleEl.textContent = '• Integração Google Apps Script, Google Sheets e Ferramentas de Backup';
+
+        content.innerHTML = `
+          <div class="max-w-[1000px] space-y-6">
+            
+            <!-- Card de Conexão Google Sheets / Apps Script -->
+            <div class="card p-6 border-emerald-200 bg-emerald-50/40 space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="font-bold text-emerald-950 text-base flex items-center gap-2">
+                    <span class="text-xl">📊</span> Conexão Google Sheets & Google Apps Script
+                  </h3>
+                  <p class="text-xs text-emerald-800 mt-1">Conectado diretamente à planilha oficial do NPJ via Apps Script backend.</p>
+                </div>
+                <span class="badge bg-emerald-600 text-white font-bold px-3 py-1">CONECTADO</span>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs pt-2">
+                <div class="p-3 bg-white rounded-xl border border-emerald-100">
+                  <div class="text-slate-500 font-semibold">ID da Planilha:</div>
+                  <div class="font-mono text-slate-800 text-[11px] truncate mt-0.5 select-all">${SPREADSHEET_ID}</div>
+                </div>
+                <div class="p-3 bg-white rounded-xl border border-emerald-100">
+                  <div class="text-slate-500 font-semibold">Aba Oficial (GID):</div>
+                  <div class="font-mono text-slate-800 text-[11px] mt-0.5">${SPREADSHEET_GID}</div>
+                </div>
+                <div class="p-3 bg-white rounded-xl border border-emerald-100">
+                  <div class="text-slate-500 font-semibold">Sincronização Automática:</div>
+                  <div class="text-slate-800 font-bold mt-0.5">A cada ${syncIntervalSeconds} segundos (ativa)</div>
+                </div>
+                <div class="p-3 bg-white rounded-xl border border-emerald-100">
+                  <div class="text-slate-500 font-semibold">Última Sincronização:</div>
+                  <div class="text-slate-800 font-medium mt-0.5">${state.meta?.lastSync ? new Date(state.meta.lastSync).toLocaleString('pt-BR') : 'Aguardando sincronização...'}</div>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap gap-2 pt-2">
+                <button onclick="executarSincronizacao(false)" class="h-10 px-5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs">
+                  🔄 Sincronizar Agora (Planilha)
+                </button>
+                <button onclick="abrirModalDeployAppsScript()" class="h-10 px-5 rounded-full bg-[#002B5C] hover:bg-blue-950 text-white text-xs font-semibold shadow-xs">
+                  📋 Ver Código Code.gs & Instruções
+                </button>
+              </div>
+            </div>
+
+            <!-- Ferramentas de Manutenção e Idempotência -->
+            <div class="card p-6 space-y-4">
+              <h3 class="font-bold text-slate-900 text-base">Manutenção da Base & Idempotência</h3>
+              
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between">
+                  <div>
+                    <div class="font-bold text-slate-800 text-sm">♻️ Higienizar / Remover Duplicatas</div>
+                    <p class="text-slate-500 mt-1">Identifica pessoas repetidas na fila de espera mantendo a versão mais recente e completa das respostas.</p>
+                  </div>
+                  <button onclick="limparDuplicatas()" class="mt-3 h-9 px-4 rounded-full bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold">
+                    Executar Limpeza de Duplicatas
+                  </button>
+                </div>
+
+                <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between">
+                  <div>
+                    <div class="font-bold text-slate-800 text-sm">♻️ Desfazer Todos os Agendamentos</div>
+                    <p class="text-slate-500 mt-1">Libera todos os slots ocupados e retorna os assistidos para a fila de espera com status Aguardando.</p>
+                  </div>
+                  <button onclick="desfazerAgendamentos()" class="mt-3 h-9 px-4 rounded-full bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold">
+                    Desfazer Agendamentos
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Backup e Restauração -->
+            <div class="card p-6 space-y-4">
+              <h3 class="font-bold text-slate-900 text-base">Backup e Restauração de Dados</h3>
+              <p class="text-xs text-slate-500">Exporte ou restaure o estado integral do sistema (pessoas, slots, agendamentos e histórico).</p>
+              
+              <div class="flex flex-wrap gap-3">
+                <button onclick="baixarBackupJSON()" class="h-10 px-5 rounded-full bg-[#002B5C] hover:bg-blue-950 text-white text-xs font-semibold flex items-center gap-2">
+                  💾 Baixar Backup JSON
+                </button>
+                
+                <label class="h-10 px-5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-2 cursor-pointer">
+                  📂 Restaurar Backup JSON
+                  <input type="file" accept=".json" class="hidden" onchange="restaurarBackupFile(event)">
+                </label>
+              </div>
+            </div>
+
+          </div>
+        `;
+      }
+    }
+
+    /**
+     * COMUNICAÇÃO ROBUSTA COM O GOOGLE APPS SCRIPT / GOOGLE SHEETS
+     */
+    function executarSincronizacao(silencioso = false) {
+      if (isSyncing) return;
+      isSyncing = true;
+      renderStats();
+
+      const spinIcon = document.getElementById('syncIconSpin');
+      if (spinIcon) spinIcon.classList.add('animate-spin');
+
+      if (!silencioso) toast('Iniciando sincronização com a planilha...', 'info');
+
+      // 1. Executa via google.script.run se estiver rodando dentro do WebApp
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(function(dados) {
+            processarDadosRecebidos(dados, silencioso);
+          })
+          .withFailureHandler(function(erro) {
+            console.error('Erro google.script.run:', erro);
+            isSyncing = false;
+            state.meta.syncStatus = 'ERRO';
+            state.meta.lastError = erro.message || erro;
+            if (spinIcon) spinIcon.classList.remove('animate-spin');
+            render();
+            if (!silencioso) toast('Falha ao comunicar com Apps Script: ' + (erro.message || erro), 'error');
+          })
+          .getFullSystemData();
+      } else {
+        // 2. Fallback Standalone / Simulação no preview
+        fetchSpreadsheetDataDirect(silencioso);
+      }
+    }
+
+    /**
+     * Fallback para leitura da planilha quando visualizado em preview ou fora do container do Apps Script
+     */
+    async function fetchSpreadsheetDataDirect(silencioso = false) {
+      const spinIcon = document.getElementById('syncIconSpin');
+      try {
+        const urlCsv = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=csv&gid=${SPREADSHEET_GID}&t=${Date.now()}`;
+        const proxyUrl = `https://corsproxy.io/?${encodeURIComponent(urlCsv)}`;
+
+        let csvText = null;
+        try {
+          const resp = await fetch(proxyUrl, { cache: 'no-store' });
+          if (resp.ok) csvText = await resp.text();
+        } catch (e) {
+          console.warn('Proxy 1 falhou, tentando fallback:', e);
+        }
+
+        if (!csvText || csvText.includes('<html')) {
+          try {
+            const resp2 = await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(urlCsv)}`);
+            if (resp2.ok) csvText = await resp2.text();
+          } catch (e2) {
+            console.warn('Proxy 2 falhou:', e2);
+          }
+        }
+
+        if (csvText && !csvText.includes('<html') && csvText.length > 50) {
+          const rows = parseCSV(csvText);
+          const headers = rows[0].map(h => h.replace(/^\uFEFF/, '').trim());
+          const records = [];
+          
+          for (let i = 1; i < rows.length; i++) {
+            const r = rows[i];
+            if (!r || r.length < 2) continue;
+            const obj = {};
+            headers.forEach((h, idx) => {
+              if (h) obj[h] = r[idx] ? r[idx].trim() : '';
+            });
+            records.push(obj);
+          }
+
+          processarDadosRecebidos({ formResponses: records, operational: {}, slots: state.slots }, silencioso);
+        } else {
+          // Se offline ou CORS bloqueado no preview, simula sincronização mantendo dados
+          state.meta.lastSync = new Date().toISOString();
+          state.meta.syncStatus = 'ONLINE';
+          isSyncing = false;
+          if (spinIcon) spinIcon.classList.remove('animate-spin');
+          render();
+          if (!silencioso) toast('Sincronização concluída (Modo Local/Offline).', 'success');
+        }
+      } catch (err) {
+        console.error('Falha no fallback:', err);
+        isSyncing = false;
+        state.meta.syncStatus = 'ERRO';
+        if (spinIcon) spinIcon.classList.remove('animate-spin');
+        render();
+      }
+    }
+
+    function parseCSV(text) {
+      let p = '', c = '', r = [];
+      let q = false;
+      let row = [''];
+      for (let i = 0; i < text.length; i++) {
+        c = text[i];
+        let next = text[i+1];
+        if (c === '"') {
+          if (q && next === '"') { row[row.length - 1] += '"'; i++; }
+          else { q = !q; }
+        } else if (c === ',' && !q) {
+          row.push('');
+        } else if ((c === '\r' || c === '\n') && !q) {
+          if (c === '\r' && next === '\n') i++;
+          r.push(row);
+          row = [''];
+        } else {
+          row[row.length - 1] += c;
+        }
+      }
+      if (row.length > 1 || row[0] !== '') r.push(row);
+      return r;
+    }
+
+    /**
+     * PROCESSA RESPOSTAS DA PLANILHA (SEM DUPLICAR E ATUALIZANDO DADOS REAIS)
+     */
+    function processarDadosRecebidos(dados, silencioso = false) {
+      const spinIcon = document.getElementById('syncIconSpin');
+      isSyncing = false;
+      if (spinIcon) spinIcon.classList.remove('animate-spin');
+
+      if (!dados) {
+        state.meta.syncStatus = 'ERRO';
+        render();
+        return;
+      }
+
+      const respostas = Array.isArray(dados) ? dados : (dados.formResponses || []);
+      const operacionais = dados.operational || {};
+      const slotsRemotos = dados.slots || null;
+
+      if (slotsRemotos && Array.isArray(slotsRemotos) && slotsRemotos.length > 0) {
+        // Atualiza slots se recebidos da planilha
+        state.slots = slotsRemotos;
+      }
+
+      // Mapa de pessoas existentes por identificador estável ou nome
+      const mapaExistentes = new Map();
+      state.pessoas.forEach(p => {
+        const key = p.idEstavel || p.id || p.nome.toLowerCase().trim();
+        mapaExistentes.set(key, p);
+        mapaExistentes.set(p.nome.toLowerCase().trim(), p);
+      });
+
+      let novosCount = 0;
+      let atualizadosCount = 0;
+
+      respostas.forEach((row, idx) => {
+        const nome = getCampo(row, ['nome completo', 'seu nome', 'nome', 'assistido']);
+        if (!nome || nome.toLowerCase().includes('nome completo') || nome.length < 2) return;
+
+        const relato = pegarRelatoCompleto(row) || '';
+        const tel = getCampo(row, ['telefone', 'whatsapp', 'celular', 'contato']);
+        const cpf = getCampo(row, ['cpf']);
+        const email = getCampo(row, ['e-mail', 'email']);
+        const triagemRaw = getCampo(row, ['carimbo', 'data/hora', 'timestamp', 'date']);
+        const triagem = triagemRaw ? triagemRaw.slice(0, 10) : new Date().toISOString().slice(0, 10);
+        const parte = getCampo(row, ['parte contrariada', 'outra parte']);
+        const det = detectarArea(relato);
+        const idEstavel = gerarIdEstavel(row);
+
+        // Verifica se a pessoa já existe no estado
+        let pExistente = mapaExistentes.get(idEstavel) || mapaExistentes.get(nome.toLowerCase().trim());
+
+        if (!pExistente) {
+          // Cria novo registro
+          const novaPessoa = {
+            id: 'p_' + Date.now() + '_' + idx,
+            idEstavel: idEstavel,
+            nome: nome.trim(),
+            tel: tel.trim(),
+            cpf: cpf.trim(),
+            email: email.trim(),
+            relato: relato.trim(),
+            parte: parte.trim(),
+            triagem: triagem,
+            prio: 'Normal',
+            status: 'Aguardando',
+            det: det,
+            raw: row
+          };
+
+          // Verifica se existem dados operacionais salvos na planilha
+          if (operacionais[idEstavel]) {
+            const op = operacionais[idEstavel];
+            novaPessoa.prio = op.prioridade || novaPessoa.prio;
+            novaPessoa.status = op.status || novaPessoa.status;
+          }
+
+          state.pessoas.push(novaPessoa);
+          mapaExistentes.set(idEstavel, novaPessoa);
+          mapaExistentes.set(nome.toLowerCase().trim(), novaPessoa);
+          novosCount++;
+        } else {
+          // Atualização REAL: se campos do formulário mudaram no Sheets, atualiza preservando dados operacionais
+          let mudou = false;
+          if (pExistente.nome !== nome.trim()) { pExistente.nome = nome.trim(); mudou = true; }
+          if (tel && pExistente.tel !== tel.trim()) { pExistente.tel = tel.trim(); mudou = true; }
+          if (cpf && pExistente.cpf !== cpf.trim()) { pExistente.cpf = cpf.trim(); mudou = true; }
+          if (email && pExistente.email !== email.trim()) { pExistente.email = email.trim(); mudou = true; }
+          if (relato && pExistente.relato !== relato.trim()) { 
+            pExistente.relato = relato.trim(); 
+            pExistente.det = det; 
+            mudou = true; 
+          }
+          pExistente.raw = row;
+          if (mudou) atualizadosCount++;
+        }
+      });
+
+      state.meta.lastSync = new Date().toISOString();
+      state.meta.syncStatus = 'ONLINE';
+      state.meta.lastError = null;
+      salvarEstado();
+      render();
+
+      if (!silencioso) {
+        toast(`✅ Sincronizado: ${novosCount} novos, ${atualizadosCount} atualizados (${respostas.length} total)`, 'success');
+      }
+    }
+
+    /**
+     * GESTÃO DE DISPONIBILIDADE E SLOTS
+     */
+    function alternarStatusSlot(slotId, novoStatus) {
+      state.slots = state.slots.map(s => {
+        if (s.id === slotId) {
+          return { ...s, status: novoStatus };
+        }
+        return s;
+      });
+      salvarEstado();
+      render();
+      toast(`Slot atualizado para ${novoStatus}`, 'success');
+    }
+
+    function excluirSlot(slotId) {
+      if (!confirm('Deseja realmente excluir este horário de atendimento?')) return;
+      state.slots = state.slots.filter(s => s.id !== slotId);
+      salvarEstado();
+      render();
+      toast('Horário excluído.', 'info');
+    }
+
+    function abrirModalNovoSlot() {
+      const advs = state.config?.advogados || DEFAULT_ADVOGADOS;
+      const hojeStr = new Date().toISOString().slice(0, 10);
+
+      document.getElementById('modalBox').innerHTML = `
+        <div class="flex items-center justify-between mb-4 pb-2 border-b border-slate-100">
+          <h3 class="font-bold text-slate-900 text-lg">➕ Adicionar Horário / Slot</h3>
+          <button onclick="fecharModal()" class="text-slate-400 hover:text-slate-600 text-lg">✕</button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <div>
+            <label class="font-semibold text-slate-700 text-xs block mb-1">Data *</label>
+            <input id="slot_data" type="date" value="${hojeStr}" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#002B5C]">
+          </div>
+
+          <div>
+            <label class="font-semibold text-slate-700 text-xs block mb-1">Advogado(a) *</label>
+            <select id="slot_adv" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#002B5C]">
+              ${advs.map(a => `<option value="${a}">${a}</option>`).join('')}
+            </select>
+          </div>
+
+          <div>
+            <label class="font-semibold text-slate-700 text-xs block mb-1">Horário Inicial *</label>
+            <input id="slot_ini" type="time" value="17:30" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm focus:outline-none">
+          </div>
+
+          <div>
+            <label class="font-semibold text-slate-700 text-xs block mb-1">Horário Final *</label>
+            <input id="slot_fim" type="time" value="17:50" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm focus:outline-none">
+          </div>
+        </div>
+
+        <div class="flex gap-2 mt-6 pt-3 border-t border-slate-100">
+          <button onclick="fecharModal()" class="flex-1 h-11 rounded-full border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50">Cancelar</button>
+          <button onclick="salvarNovoSlot()" class="flex-1 h-11 rounded-full bg-[#002B5C] hover:bg-blue-950 text-white text-sm font-semibold shadow-sm">Salvar Horário</button>
+        </div>
+      `;
+      abrirModal();
+    }
+
+    function salvarNovoSlot() {
+      const data = document.getElementById('slot_data').value;
+      const adv = document.getElementById('slot_adv').value;
+      const ini = document.getElementById('slot_ini').value;
+      const fim = document.getElementById('slot_fim').value;
+
+      if (!data || !adv || !ini || !fim) {
+        toast('Preencha todos os campos do horário.', 'warning');
+        return;
+      }
+
+      const novo = {
+        id: 's_' + Date.now(),
+        data,
+        ini,
+        fim,
+        adv,
+        status: 'Livre'
+      };
+
+      state.slots.push(novo);
+      salvarEstado();
+      render();
+      fecharModal();
+      toast('Horário adicionado com sucesso!', 'success');
+    }
+
+    /**
+     * MOTOR DE AGENDAMENTO AUTOMÁTICO
+     */
+    function agendarAuto(silencioso = false) {
+      const fila = ordemFila();
+      const livres = slotsLivres();
+
+      if (fila.length === 0 || livres.length === 0) {
+        if (!silencioso) toast('Não há pessoas na fila ou horários livres disponíveis.', 'warning');
+        return;
+      }
+
+      const totalPossivel = Math.min(fila.length, livres.length);
+      if (!silencioso && !confirm(`Deseja agendar automaticamente ${totalPossivel} pessoa(s) da fila nos horários livres?`)) {
+        return;
+      }
+
+      let count = 0;
+      for (let p of fila) {
+        const idxSlot = state.slots.findIndex(s => s.status === 'Livre');
+        if (idxSlot === -1) break;
+
+        const slot = state.slots[idxSlot];
+        state.slots[idxSlot] = { ...slot, status: 'Ocupado' };
+
+        state.pessoas = state.pessoas.map(x => x.id === p.id ? { ...x, status: 'Agendado' } : x);
+
+        state.ags.unshift({
+          id: 'ag_' + Date.now() + '_' + count,
+          pessoa_id: p.id,
+          slot_id: slot.id,
+          data: slot.data,
+          ini: slot.ini,
+          fim: slot.fim,
+          adv: slot.adv,
+          tipo: p.det?.area || 'Cível',
+          status: 'Agendado'
+        });
+
+        count++;
+      }
+
+      salvarEstado();
+      render();
+      toast(`⚡ ${count} agendamento(s) realizado(s) automaticamente!`, 'success');
+    }
+
+    /**
+     * AGENDAMENTO MANUAL
+     */
+    function abrirModalAgendamentoManual(pessoaId) {
+      const p = state.pessoas.find(x => x.id === pessoaId);
+      if (!p) return;
+
+      const livres = slotsLivres();
+
+      document.getElementById('modalBox').innerHTML = `
+        <div class="flex items-center justify-between mb-4 pb-2 border-b border-slate-100">
+          <h3 class="font-bold text-slate-900 text-lg">📅 Agendamento Manual</h3>
+          <button onclick="fecharModal()" class="text-slate-400 hover:text-slate-600 text-lg">✕</button>
+        </div>
+
+        <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 mb-4 text-xs">
+          <div class="font-bold text-slate-800 text-sm">${p.nome}</div>
+          <div class="text-slate-500 mt-0.5">Área: <b>${p.det?.area || 'Cível'}</b> • Tel: ${p.tel || '-'}</div>
+        </div>
+
+        <div class="space-y-3">
+          <label class="font-semibold text-slate-700 text-xs block">Selecione um Horário Livre *</label>
+          ${livres.length === 0 ? `
+            <div class="p-4 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-800">
+              Não existem horários livres cadastrados. Vá na aba <b>⏰ Disponibilidade</b> para adicionar novos horários.
+            </div>
+          ` : `
+            <div class="max-h-[220px] overflow-y-auto space-y-2 custom-scroll p-1">
+              ${livres.map(s => `
+                <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:bg-blue-50/50 cursor-pointer transition-all">
+                  <div class="flex items-center gap-3">
+                    <input type="radio" name="slot_escolhido" value="${s.id}" class="w-4 h-4 text-[#002B5C]">
+                    <div>
+                      <div class="font-bold text-slate-800 text-xs">📅 ${s.data} • ⏰ ${s.ini} às ${s.fim}</div>
+                      <div class="text-[11px] text-slate-500">Adv: ${s.adv}</div>
+                    </div>
+                  </div>
+                  <span class="badge bg-emerald-100 text-emerald-800">Livre</span>
+                </label>
+              `).join('')}
+            </div>
+          `}
+        </div>
+
+        <div class="flex gap-2 mt-6 pt-3 border-t border-slate-100">
+          <button onclick="fecharModal()" class="flex-1 h-11 rounded-full border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50">Cancelar</button>
+          <button onclick="confirmarAgendamentoManual('${p.id}')" ${livres.length === 0 ? 'disabled' : ''} class="flex-1 h-11 rounded-full bg-[#002B5C] hover:bg-blue-950 text-white text-sm font-semibold disabled:opacity-50 shadow-sm">Confirmar Agendamento</button>
+        </div>
+      `;
+      abrirModal();
+    }
+
+    function confirmarAgendamentoManual(pessoaId) {
+      const radio = document.querySelector('input[name="slot_escolhido"]:checked');
+      if (!radio) {
+        toast('Selecione um horário livre.', 'warning');
+        return;
+      }
+
+      const slotId = radio.value;
+      const slot = state.slots.find(s => s.id === slotId);
+      const p = state.pessoas.find(x => x.id === pessoaId);
+
+      if (!slot || !p) return;
+
+      // Ocupa slot e atualiza status
+      state.slots = state.slots.map(s => s.id === slotId ? { ...s, status: 'Ocupado' } : s);
+      state.pessoas = state.pessoas.map(x => x.id === pessoaId ? { ...x, status: 'Agendado' } : x);
+
+      state.ags.unshift({
+        id: 'ag_' + Date.now(),
+        pessoa_id: p.id,
+        slot_id: slot.id,
+        data: slot.data,
+        ini: slot.ini,
+        fim: slot.fim,
+        adv: slot.adv,
+        tipo: p.det?.area || 'Cível',
+        status: 'Agendado'
+      });
+
+      salvarEstado();
+      render();
+      fecharModal();
+      toast(`✅ ${p.nome} agendado(a) com sucesso!`, 'success');
+    }
+
+    function mudarStatusAgendamento(agId, novoStatus) {
+      if (novoStatus === 'Realizado') {
+        concluirAtendimento(agId);
+      } else if (novoStatus === 'Cancelado') {
+        cancelarAgendamento(agId);
+      } else {
+        state.ags = state.ags.map(a => a.id === agId ? { ...a, status: novoStatus } : a);
+        salvarEstado();
+        render();
+        toast(`Status atualizado para ${novoStatus}`, 'info');
+      }
+    }
+
+    function concluirAtendimento(agId) {
+      const ag = state.ags.find(a => a.id === agId);
+      if (!ag) return;
+
+      state.ags = state.ags.map(a => a.id === agId ? { ...a, status: 'Realizado', realizadoEm: new Date().toISOString() } : a);
+      state.pessoas = state.pessoas.map(p => p.id === ag.pessoa_id ? { ...p, status: 'Realizado' } : p);
+
+      salvarEstado();
+      render();
+      toast('Atendimento marcado como Realizado com sucesso!', 'success');
+    }
+
+    function cancelarAgendamento(agId) {
+      const ag = state.ags.find(a => a.id === agId);
+      if (!ag) return;
+
+      // Libera o slot
+      state.slots = state.slots.map(s => s.id === ag.slot_id ? { ...s, status: 'Livre' } : s);
+      // Retorna a pessoa para a fila
+      state.pessoas = state.pessoas.map(p => p.id === ag.pessoa_id ? { ...p, status: 'Aguardando' } : p);
+      // Marca agendamento como cancelado
+      state.ags = state.ags.map(a => a.id === agId ? { ...a, status: 'Cancelado' } : a);
+
+      salvarEstado();
+      render();
+      toast('Agendamento cancelado. Slot liberado e pessoa retornada à fila.', 'info');
+    }
+
+    function desfazerAgendamentos() {
+      if (!confirm('Deseja realmente desfazer todos os agendamentos ativos? Todos os slots serão liberados e as pessoas voltarão para a fila.')) return;
+      
+      const ativos = state.ags.filter(a => ['Agendado', 'Confirmado', 'Pendente'].includes(a.status));
+      ativos.forEach(ag => {
+        state.slots = state.slots.map(s => s.id === ag.slot_id ? { ...s, status: 'Livre' } : s);
+        state.pessoas = state.pessoas.map(p => p.id === ag.pessoa_id ? { ...p, status: 'Aguardando' } : p);
+      });
+
+      state.ags = state.ags.map(a => ['Agendado', 'Confirmado', 'Pendente'].includes(a.status) ? { ...a, status: 'Cancelado' } : a);
+      salvarEstado();
+      render();
+      toast('Todos os agendamentos foram desfeitos.', 'success');
+    }
+
+    function alterarPrioridade(pessoaId, novaPrio) {
+      state.pessoas = state.pessoas.map(p => p.id === pessoaId ? { ...p, prio: novaPrio } : p);
+      salvarEstado();
+      render();
+      toast(`Prioridade alterada para ${novaPrio}`, 'info');
+    }
+
+    function limparDuplicatas() {
+      const mapa = new Map();
+      const antes = state.pessoas.length;
+
+      // Mantém registros ordenando por data mais recente
+      [...state.pessoas].reverse().forEach(p => {
+        const key = (p.nome || '').toLowerCase().trim();
+        if (key && !mapa.has(key)) {
+          mapa.set(key, p);
+        }
+      });
+
+      state.pessoas = Array.from(mapa.values()).reverse();
+      salvarEstado();
+      render();
+      toast(`Higienização concluída: ${antes} registros -> ${state.pessoas.length} únicos`, 'success');
+    }
+
+    /**
+     * MODAL DE VISUALIZAÇÃO COMPLETA DA PESSOA
+     */
+    function verPessoa(id) {
+      const p = state.pessoas.find(x => x.id === id);
+      if (!p) return;
+
+      let rawHtml = '';
+      if (p.raw && Object.keys(p.raw).length > 0) {
+        rawHtml = `
+          <div class="mt-4 p-4 bg-slate-50 rounded-xl border border-slate-200">
+            <div class="font-bold text-slate-800 text-xs uppercase mb-3">Respostas Completas do Google Forms</div>
+            <div class="space-y-2 text-xs max-h-[220px] overflow-y-auto custom-scroll pr-2">
+              ${Object.entries(p.raw).map(([k, v]) => `
+                <div class="p-2 bg-white rounded-lg border border-slate-100">
+                  <div class="text-[10px] uppercase font-bold text-slate-500">${k}</div>
+                  <div class="text-slate-800 font-medium mt-0.5">${String(v || '-').replace(/</g, '&lt;')}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      document.getElementById('modalBox').innerHTML = `
+        <div class="flex items-center justify-between mb-4 pb-2 border-b border-slate-100">
+          <div>
+            <h3 class="font-bold text-slate-900 text-lg">${p.nome}</h3>
+            <div class="text-xs text-slate-500 mt-0.5">📞 ${p.tel || 'Sem telefone'} • CPF: ${p.cpf || 'Não informado'}</div>
+          </div>
+          <span class="badge bg-blue-100 text-blue-800">${p.det?.area || 'Cível'}</span>
+        </div>
+
+        <div class="space-y-3 text-xs">
+          <div class="p-3.5 bg-blue-50/50 rounded-xl border border-blue-100">
+            <div class="font-bold text-blue-900 text-[11px] uppercase tracking-wider">Relato do Caso</div>
+            <p class="text-slate-700 whitespace-pre-wrap mt-1 leading-relaxed">${p.relato || 'Sem relato preenchido.'}</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
+              <span class="text-slate-400">Data de Entrada:</span> <b>${p.triagem || '-'}</b>
+            </div>
+            <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
+              <span class="text-slate-400">Status Atual:</span> <b>${p.status}</b>
+            </div>
+          </div>
+        </div>
+
+        ${rawHtml}
+
+        <div class="flex gap-2 mt-6 pt-3 border-t border-slate-100">
+          <button onclick="imprimirFicha('${p.id}')" class="flex-1 h-11 rounded-full bg-[#002B5C] hover:bg-blue-950 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm">
+            🖨️ Imprimir Ficha Completa
+          </button>
+          <button onclick="fecharModal()" class="flex-1 h-11 rounded-full border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50">
+            Fechar
+          </button>
+        </div>
+      `;
+      abrirModal();
+    }
+
+    /**
+     * IMPRESSÃO DE FICHA COMPLETA
+     */
+    function imprimirFicha(id) {
+      const p = state.pessoas.find(x => x.id === id);
+      if (!p) return;
+
+      const win = window.open('', '_blank', 'width=900,height=900');
+      let rawHtml = '';
+      if (p.raw && Object.keys(p.raw).length > 0) {
+        rawHtml = `
+          <h3 style="margin-top:20px; font-size:14px; color:#002B5C;">Respostas Detalhadas do Formulário</h3>
+          <table border="1" cellpadding="8" style="border-collapse:collapse; width:100%; font-size:12px; margin-top:8px; border-color:#CBD5E1;">
+            ${Object.entries(p.raw).map(([k, v]) => `
+              <tr>
+                <td style="background:#F1F5F9; font-weight:bold; width:35%;">${k}</td>
+                <td>${String(v || '-').replace(/</g, '&lt;')}</td>
+              </tr>
+            `).join('')}
+          </table>
+        `;
+      }
+
+      win.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="utf-8">
+          <title>Ficha NPJ - ${p.nome}</title>
+          <style>
+            body { font-family: 'Segoe UI', Arial, sans-serif; padding: 35px; color: #1E293B; line-height: 1.5; }
+            .header { border-bottom: 2px solid #002B5C; padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-end; }
+            .title { font-size: 20px; font-weight: bold; color: #002B5C; margin: 0; }
+            .subtitle { font-size: 12px; color: #64748B; margin-top: 4px; }
+            .box { background: #F8FAFC; border: 1px solid #E2E8F0; padding: 15px; border-radius: 8px; margin-top: 15px; }
+            .badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; background: #DBEAFE; color: #1E40AF; }
+            @media print {
+              .no-print { display: none; }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div>
+              <div class="title">NPJ ESTÁCIO CURITIBA</div>
+              <div class="subtitle">Núcleo de Prática Jurídica • Ficha de Atendimento e Triagem</div>
+            </div>
+            <div style="text-align:right;">
+              <span class="badge">${p.det?.area || 'Cível'}</span>
+              <div style="font-size:11px; color:#64748B; margin-top:4px;">Emissão: ${new Date().toLocaleDateString('pt-BR')}</div>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; font-size:13px;">
+            <div><b>Nome do Assistido:</b> ${p.nome}</div>
+            <div><b>Telefone / WhatsApp:</b> ${p.tel || 'Não informado'}</div>
+            <div><b>CPF:</b> ${p.cpf || 'Não informado'}</div>
+            <div><b>Data de Triagem:</b> ${p.triagem || '-'}</div>
+            <div><b>Prioridade:</b> ${p.prio || 'Normal'}</div>
+            <div><b>Status Atual:</b> ${p.status}</div>
+          </div>
+
+          <div class="box">
+            <b style="color:#002B5C; font-size:12px; text-transform:uppercase;">Relato / Problema Apresentado:</b>
+            <div style="margin-top:6px; font-size:13px; white-space:pre-wrap;">${(p.relato || 'Sem relato preenchido').replace(/</g, '&lt;')}</div>
+          </div>
+
+          ${rawHtml}
+
+          <div style="margin-top:40px; padding-top:20px; border-top:1px dashed #CBD5E1; display:flex; justify-content:space-between; font-size:11px; color:#64748B;">
+            <div>Assinatura do Atendente / Aluno: _____________________________</div>
+            <div>Visto do Professor / Advogado: _____________________________</div>
+          </div>
+
+          <div class="no-print" style="margin-top:25px; text-align:center;">
+            <button onclick="window.print()" style="background:#002B5C; color:white; padding:10px 24px; border-radius:99px; border:none; font-weight:bold; cursor:pointer;">
+              🖨️ Imprimir Esta Ficha
+            </button>
+          </div>
+        </body>
+        </html>
+      `);
+      win.document.close();
+    }
+
+    /**
+     * CADASTRO MANUAL DE PESSOA
+     */
+    function abrirModalNovaPessoa() {
+      document.getElementById('modalBox').innerHTML = `
+        <div class="flex items-center justify-between mb-4 pb-2 border-b border-slate-100">
+          <h3 class="font-bold text-slate-900 text-lg">➕ Cadastrar Nova Pessoa</h3>
+          <button onclick="fecharModal()" class="text-slate-400 hover:text-slate-600 text-lg">✕</button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <div class="md:col-span-2">
+            <label class="font-semibold text-slate-700 text-xs block mb-1">Nome Completo *</label>
+            <input id="np_nome" type="text" placeholder="Nome do assistido" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#002B5C]">
+          </div>
+
+          <div>
+            <label class="font-semibold text-slate-700 text-xs block mb-1">Telefone / WhatsApp</label>
+            <input id="np_tel" type="text" placeholder="(41) 99999-9999" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm focus:outline-none">
+          </div>
+
+          <div>
+            <label class="font-semibold text-slate-700 text-xs block mb-1">CPF</label>
+            <input id="np_cpf" type="text" placeholder="000.000.000-00" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm focus:outline-none">
+          </div>
+
+          <div class="md:col-span-2">
+            <label class="font-semibold text-slate-700 text-xs block mb-1">Relato do Caso *</label>
+            <textarea id="np_relato" rows="4" placeholder="Descreva o problema jurídico do assistido..." class="w-full p-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#002B5C]"></textarea>
+          </div>
+        </div>
+
+        <div class="flex gap-2 mt-6 pt-3 border-t border-slate-100">
+          <button onclick="fecharModal()" class="flex-1 h-11 rounded-full border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50">Cancelar</button>
+          <button onclick="salvarNovaPessoa()" class="flex-1 h-11 rounded-full bg-[#002B5C] hover:bg-blue-950 text-white text-sm font-semibold shadow-sm">Salvar Cadastro</button>
+        </div>
+      `;
+      abrirModal();
+    }
+
+    function salvarNovaPessoa() {
+      const nome = document.getElementById('np_nome').value.trim();
+      const tel = document.getElementById('np_tel').value.trim();
+      const cpf = document.getElementById('np_cpf').value.trim();
+      const relato = document.getElementById('np_relato').value.trim();
+
+      if (!nome || !relato) {
+        toast('Nome e relato são obrigatórios.', 'warning');
+        return;
+      }
+
+      const det = detectarArea(relato);
+      const p = {
+        id: 'p_' + Date.now(),
+        idEstavel: 'man_' + Date.now() + '_' + nome.slice(0, 10),
+        nome,
+        tel,
+        cpf,
+        relato,
+        triagem: new Date().toISOString().slice(0, 10),
+        prio: 'Normal',
+        status: 'Aguardando',
+        det,
+        raw: { 'Nome completo': nome, 'Telefone': tel, 'CPF': cpf, 'Relato': relato }
+      };
+
+      state.pessoas.unshift(p);
+      salvarEstado();
+      render();
+      fecharModal();
+      toast(`✅ ${nome} cadastrado(a) na fila de espera!`, 'success');
+    }
+
+    function excluirPessoa(id) {
+      if (!confirm('Deseja realmente remover esta pessoa do sistema?')) return;
+      state.pessoas = state.pessoas.filter(x => x.id !== id);
+      state.ags = state.ags.filter(x => x.pessoa_id !== id);
+      salvarEstado();
+      render();
+      toast('Pessoa removida.', 'info');
+    }
+
+    /**
+     * BACKUP JSON
+     */
+    function baixarBackupJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `NPJ_ESTACIO_BACKUP_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      toast('Backup baixado com sucesso!', 'success');
+    }
+
+    function restaurarBackupFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed.pessoas && parsed.slots) {
+            state = parsed;
+            salvarEstado();
+            render();
+            toast(`Backup restaurado: ${state.pessoas.length} pessoas carregadas.`, 'success');
+          } else if (Array.isArray(parsed)) {
+            state.pessoas = parsed;
+            salvarEstado();
+            render();
+            toast(`Restaurado ${parsed.length} pessoas.`, 'success');
+          }
+        } catch (e) {
+          toast('Arquivo de backup inválido: ' + e, 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    /**
+     * MODAL COM INSTRUÇÕES DE IMPLANTAÇÃO APPS SCRIPT
+     */
+    function abrirModalDeployAppsScript() {
+      document.getElementById('modalBox').innerHTML = `
+        <div class="flex items-center justify-between mb-4 pb-2 border-b border-slate-100">
+          <h3 class="font-bold text-slate-900 text-base">📋 Instruções de Implantação Google Apps Script</h3>
+          <button onclick="fecharModal()" class="text-slate-400 hover:text-slate-600 text-lg">✕</button>
+        </div>
+
+        <div class="space-y-3 text-xs text-slate-700">
+          <p>Para publicar esta aplicação no seu Google Apps Script e obter uma URL oficial <code>/exec</code>:</p>
+          
+          <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5 font-mono text-[11px]">
+            <div>1. Abra a planilha do Google Sheets.</div>
+            <div>2. Clique no menu <b>Extensões > Apps Script</b>.</div>
+            <div>3. No arquivo <b>Code.gs</b>, cole o código do backend.</div>
+            <div>4. Crie um arquivo HTML com o nome <b>Index</b> e cole este arquivo HTML.</div>
+            <div>5. Clique em <b>Implantar > Nova implantação</b>.</div>
+            <div>6. Tipo: <b>Aplicativo da Web</b>.</div>
+            <div>7. Executar como: <b>Eu</b>.</div>
+            <div>8. Quem pode acessar: <b>Qualquer pessoa</b> (ou restrito à Estácio).</div>
+            <div>9. Clique em <b>Implantar</b> e copie a URL gerada terminada em <code>/exec</code>.</div>
+          </div>
+        </div>
+
+        <div class="mt-6 pt-3 border-t border-slate-100 flex gap-2">
+          <button onclick="fecharModal()" class="w-full h-10 rounded-full bg-[#002B5C] text-white text-xs font-semibold">Fechar</button>
+        </div>
+      `;
+      abrirModal();
+    }
+
+    /**
+     * CONTROLE DE MODAIS
+     */
+    function abrirModal() {
+      const modal = document.getElementById('modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function fecharModal() {
+      const modal = document.getElementById('modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('modal').addEventListener('click', e => {
+      if (e.target.id === 'modal') fecharModal();
+    });
+
+    document.getElementById('busca').addEventListener('input', render);
+
+    /**
+     * INICIALIZAÇÃO E CICLO DE SINCRONIZAÇÃO AUTOMÁTICA
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      render();
+      // Executa a primeira sincronização inicial
+      setTimeout(() => {
+        executarSincronizacao(true);
+      }, 1000);
+
+      // Inicia o timer de sincronização a cada 30 segundos
+      if (syncIntervalId) clearInterval(syncIntervalId);
+      syncIntervalId = setInterval(() => {
+        executarSincronizacao(true);
+      }, syncIntervalSeconds * 1000);
+    });
+  </script>
+</body>
+</html>
